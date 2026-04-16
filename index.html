@@ -482,6 +482,13 @@
       <button onclick="setFilter('done', this)">Done</button>
     </div>
 
+    <div class="priority-filters">
+      <button class="active" onclick="setPriorityFilter('all', this)">All</button>
+      <button onclick="setPriorityFilter('high', this)">🔴 High</button>
+      <button onclick="setPriorityFilter('medium', this)">🟡 Medium</button>
+      <button onclick="setPriorityFilter('low', this)">🟢 Low</button>
+    </div>
+
     <ul class="todo-list" id="todoList"></ul>
     <p class="empty" id="emptyMsg" style="display:none"><span>✦</span>Nothing here yet.</p>
     <p class="footer" id="footer"></p>
@@ -490,6 +497,8 @@
   <script>
     let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
     let filter = 'all';
+    let priorityFilter = 'all';
+    let selectedPriority = 'medium';
 
     const input     = document.getElementById('taskInput');
     const dateInput = document.getElementById('dueDateInput');
@@ -511,10 +520,26 @@
       dateInput.value = '';
     }
 
+    function selectPriority(p) {
+      selectedPriority = p;
+      document.querySelectorAll('.priority-pills button').forEach(b => {
+        b.classList.toggle('selected', b.dataset.p === p);
+      });
+    }
+
+    function setPriorityFilter(p, btn) {
+      priorityFilter = p;
+      document.querySelectorAll('.priority-filters button').forEach(b => {
+        b.classList.remove('active', 'active-low', 'active-medium', 'active-high');
+      });
+      btn.classList.add(p === 'all' ? 'active' : `active-${p}`);
+      render();
+    }
+
     function addTask() {
       const text = input.value.trim();
       if (!text) return;
-      tasks.unshift({ id: Date.now(), text, done: false, due: dateInput.value || null });
+      tasks.unshift({ id: Date.now(), text, done: false, due: dateInput.value || null, priority: selectedPriority });
       input.value = '';
       dateInput.value = '';
       save();
@@ -565,14 +590,22 @@
       return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     }
 
-    function render() {
-      const visible = tasks.filter(t =>
-        filter === 'all'    ? true :
-        filter === 'active' ? !t.done :
-                               t.done
-      );
+    const PRIORITY_DOT = { high: '🔴', medium: '🟡', low: '🟢' };
 
-      list.innerHTML = visible.map(t => `
+    function render() {
+      const visible = tasks.filter(t => {
+        const matchStatus =
+          filter === 'all'    ? true :
+          filter === 'active' ? !t.done :
+                                 t.done;
+        const p = t.priority || 'medium';
+        const matchPriority = priorityFilter === 'all' || p === priorityFilter;
+        return matchStatus && matchPriority;
+      });
+
+      list.innerHTML = visible.map(t => {
+        const p = t.priority || 'medium';
+        return `
         <li class="todo-item ${t.done ? 'done' : ''}">
           <div class="checkbox" onclick="toggleTask(${t.id})">
             <svg width="11" height="9" viewBox="0 0 11 9" fill="none">
@@ -581,7 +614,10 @@
           </div>
           <div class="todo-body">
             <span class="todo-text">${escHtml(t.text)}</span>
-            ${dueBadgeHtml(t.due)}
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;">
+              <span class="priority-badge ${p}" title="${p} priority">${PRIORITY_DOT[p]} ${p.charAt(0).toUpperCase() + p.slice(1)}</span>
+              ${dueBadgeHtml(t.due)}
+            </div>
           </div>
           <button class="delete-btn" onclick="deleteTask(${t.id})" title="Delete">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -589,7 +625,7 @@
             </svg>
           </button>
         </li>
-      `).join('');
+      `}).join('');
 
       const active = tasks.filter(t => !t.done).length;
       emptyMsg.style.display = visible.length ? 'none' : 'block';
