@@ -495,7 +495,10 @@
   </div>
 
   <script>
-    let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+    let tasks = (() => {
+      try { return JSON.parse(localStorage.getItem('tasks') || '[]'); }
+      catch { localStorage.removeItem('tasks'); return []; }
+    })();
     let filter = 'all';
     let priorityFilter = 'all';
     let selectedPriority = 'medium';
