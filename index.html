@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0d0d0f;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 48px 16px 80px;
+      color: #e8e8f0;
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 28px 12px 80px; }
+    }
+
+    .app {
+      width: 100%;
+      max-width: 540px;
+    }
+
+    .header {
+      margin-bottom: 24px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .date-label {
+      font-size: 0.8rem;
+      color: #4a4a5a;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    /* Input area */
+    .input-area {
+      background: #16161e;
+      border: 1px solid #2a2a35;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-row input[type="text"] {
+      flex: 1;
+      padding: 11px 14px;
+      border: 1px solid #2a2a35;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      background: #0d0d0f;
+      color: #e8e8f0;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-row input[type="text"]::placeholder { color: #3a3a4a; }
+
+    .input-row input[type="text"]:focus {
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+    }
+
+    .input-row button {
+      padding: 11px 20px;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: opacity 0.15s, transform 0.1s, box-shadow 0.15s;
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+      white-space: nowrap;
+      /* larger tap target on mobile */
+      min-height: 44px;
+    }
+
+    .input-row button:hover {
+      opacity: 0.9;
+      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.5);
+    }
+    .input-row button:active { transform: scale(0.97); }
+
+    /* Date row */
+    .date-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .date-row label {
+      font-size: 0.78rem;
+      color: #4a4a5a;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .date-row input[type="date"] {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid #2a2a35;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      background: #0d0d0f;
+      color: #8878c8;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      color-scheme: dark;
+    }
+
+    .date-row input[type="date"]:focus {
+      border-color: #7c3aed;
+    }
+
+    .date-row .clear-date {
+      background: none;
+      border: none;
+      color: #3a3a4a;
+      cursor: pointer;
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+
+    .date-row .clear-date:hover {
+      color: #a78bfa;
+      background: rgba(167, 139, 250, 0.08);
+    }
+
+    @media (max-width: 380px) {
+      .date-row label { display: none; }
+    }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 20px;
+      background: #16161e;
+      border: 1px solid #2a2a35;
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .filters button {
+      flex: 1;
+      padding: 8px 0;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      color: #4a4a5a;
+      transition: all 0.15s;
+      letter-spacing: 0.02em;
+      /* larger tap target */
+      min-height: 36px;
+    }
+
+    .filters button.active {
+      background: #2a2a38;
+      color: #a78bfa;
+    }
+
+    /* Task list */
+    .todo-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #16161e;
+      border: 1px solid #2a2a35;
+      border-radius: 12px;
+      padding: 13px 14px;
+      transition: border-color 0.2s, opacity 0.25s;
+      animation: slideIn 0.2s ease;
+    }
+
+    .todo-item:hover { border-color: #3a3a4a; }
+
+    /* make checkbox and delete easier to tap */
+    @media (max-width: 480px) {
+      .todo-item { padding: 12px; gap: 10px; }
+      .checkbox { width: 24px; height: 24px; }
+      .delete-btn { padding: 8px; color: #3a3a4a; }
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .todo-item.done { opacity: 0.4; }
+
+    .checkbox {
+      width: 20px;
+      height: 20px;
+      border: 2px solid #3a3a4a;
+      border-radius: 50%;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .checkbox:hover { border-color: #7c3aed; }
+
+    .todo-item.done .checkbox {
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      border-color: transparent;
+      box-shadow: 0 0 10px rgba(124, 58, 237, 0.4);
+    }
+
+    .checkbox svg { display: none; }
+    .todo-item.done .checkbox svg { display: block; }
+
+    .todo-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .todo-text {
+      font-size: 0.95rem;
+      line-height: 1.4;
+      word-break: break-word;
+      color: #c8c8d8;
+    }
+
+    .todo-item.done .todo-text {
+      text-decoration: line-through;
+      color: #3a3a4a;
+    }
+
+    .due-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      padding: 2px 7px;
+      border-radius: 20px;
+      width: fit-content;
+    }
+
+    .due-badge.upcoming {
+      background: rgba(96, 165, 250, 0.1);
+      color: #60a5fa;
+    }
+
+    .due-badge.today {
+      background: rgba(251, 191, 36, 0.12);
+      color: #fbbf24;
+    }
+
+    .due-badge.overdue {
+      background: rgba(248, 113, 113, 0.12);
+      color: #f87171;
+    }
+
+    .todo-item.done .due-badge {
+      opacity: 0.3;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #2a2a3a;
+      padding: 5px;
+      border-radius: 7px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .delete-btn:hover {
+      color: #f87171;
+      background: rgba(248, 113, 113, 0.1);
+    }
+
+    .empty {
+      text-align: center;
+      color: #2a2a3a;
+      font-size: 0.88rem;
+      padding: 48px 0;
+    }
+
+    .empty span {
+      display: block;
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+
+    .footer {
+      margin-top: 16px;
+      font-size: 0.8rem;
+      color: #3a3a4a;
+      text-align: right;
+      letter-spacing: 0.02em;
+    }
+
+    /* Priority picker */
+    .priority-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .priority-row label {
+      font-size: 0.78rem;
+      color: #4a4a5a;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .priority-pills {
+      display: flex;
+      gap: 5px;
+    }
+
+    .priority-pills button {
+      padding: 5px 12px;
+      border: 1px solid #2a2a35;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      transition: all 0.15s;
+      letter-spacing: 0.03em;
+      min-height: 0;
+    }
+
+    .priority-pills button[data-p="low"]    { color: #34d399; }
+    .priority-pills button[data-p="medium"] { color: #fbbf24; }
+    .priority-pills button[data-p="high"]   { color: #f87171; }
+
+    .priority-pills button[data-p="low"].selected    { background: rgba(52, 211, 153, 0.15); border-color: #34d399; }
+    .priority-pills button[data-p="medium"].selected { background: rgba(251, 191, 36, 0.15);  border-color: #fbbf24; }
+    .priority-pills button[data-p="high"].selected   { background: rgba(248, 113, 113, 0.15); border-color: #f87171; }
+
+    @media (max-width: 380px) {
+      .priority-row label { display: none; }
+    }
+
+    /* Priority badge on task */
+    .priority-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 1px 6px;
+      border-radius: 20px;
+      width: fit-content;
+      text-transform: uppercase;
+    }
+
+    .priority-badge.low    { background: rgba(52, 211, 153, 0.1);  color: #34d399; }
+    .priority-badge.medium { background: rgba(251, 191, 36, 0.12); color: #fbbf24; }
+    .priority-badge.high   { background: rgba(248, 113, 113, 0.12); color: #f87171; }
+
+    .todo-item.done .priority-badge { opacity: 0.3; }
+
+    /* Priority filter row */
+    .priority-filters {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 20px;
+      margin-top: -12px;
+      background: #16161e;
+      border: 1px solid #2a2a35;
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .priority-filters button {
+      flex: 1;
+      padding: 7px 0;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      color: #4a4a5a;
+      transition: all 0.15s;
+      letter-spacing: 0.02em;
+      min-height: 34px;
+    }
+
+    .priority-filters button.active        { background: #2a2a38; color: #a78bfa; }
+    .priority-filters button.active-low    { background: rgba(52, 211, 153, 0.12);  color: #34d399; }
+    .priority-filters button.active-medium { background: rgba(251, 191, 36, 0.12);  color: #fbbf24; }
+    .priority-filters button.active-high   { background: rgba(248, 113, 113, 0.12); color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="header-top">
+        <h1>My Tasks</h1>
+        <span class="date-label" id="dateLabel"></span>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-row">
+        <input id="taskInput" type="text" placeholder="Add a new task…" />
+        <button onclick="addTask()">Add</button>
+      </div>
+      <div class="date-row">
+        <label for="dueDateInput">Due date</label>
+        <input id="dueDateInput" type="date" />
+        <button class="clear-date" onclick="clearDate()">Clear</button>
+      </div>
+      <div class="priority-row">
+        <label>Priority</label>
+        <div class="priority-pills">
+          <button data-p="low"    onclick="selectPriority('low')"   >Low</button>
+          <button data-p="medium" onclick="selectPriority('medium')" class="selected">Medium</button>
+          <button data-p="high"   onclick="selectPriority('high')"  >High</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filters">
+      <button class="active" onclick="setFilter('all', this)">All</button>
+      <button onclick="setFilter('active', this)">Active</button>
+      <button onclick="setFilter('done', this)">Done</button>
+    </div>
+
+    <ul class="todo-list" id="todoList"></ul>
+    <p class="empty" id="emptyMsg" style="display:none"><span>✦</span>Nothing here yet.</p>
+    <p class="footer" id="footer"></p>
+  </div>
+
+  <script>
+    let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+    let filter = 'all';
+
+    const input     = document.getElementById('taskInput');
+    const dateInput = document.getElementById('dueDateInput');
+    const list      = document.getElementById('todoList');
+    const emptyMsg  = document.getElementById('emptyMsg');
+    const footer    = document.getElementById('footer');
+
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+
+    document.getElementById('dateLabel').textContent = new Date().toLocaleDateString('en-US', {
+      weekday: 'long', month: 'short', day: 'numeric'
+    });
+
+    function save() {
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function clearDate() {
+      dateInput.value = '';
+    }
+
+    function addTask() {
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.unshift({ id: Date.now(), text, done: false, due: dateInput.value || null });
+      input.value = '';
+      dateInput.value = '';
+      save();
+      render();
+    }
+
+    function toggleTask(id) {
+      const t = tasks.find(t => t.id === id);
+      if (t) t.done = !t.done;
+      save();
+      render();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      save();
+      render();
+    }
+
+    function setFilter(f, btn) {
+      filter = f;
+      document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    function dueBadgeHtml(due) {
+      if (!due) return '';
+      // Compare date strings (YYYY-MM-DD) directly to avoid timezone issues
+      const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
+      let cls, label;
+      if (due < today) {
+        cls = 'overdue';
+        label = 'Overdue · ' + fmtDate(due);
+      } else if (due === today) {
+        cls = 'today';
+        label = 'Due today';
+      } else {
+        cls = 'upcoming';
+        label = fmtDate(due);
+      }
+      return `<span class="due-badge ${cls}">${label}</span>`;
+    }
+
+    function fmtDate(iso) {
+      // Parse YYYY-MM-DD without converting to UTC
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    function render() {
+      const visible = tasks.filter(t =>
+        filter === 'all'    ? true :
+        filter === 'active' ? !t.done :
+                               t.done
+      );
+
+      list.innerHTML = visible.map(t => `
+        <li class="todo-item ${t.done ? 'done' : ''}">
+          <div class="checkbox" onclick="toggleTask(${t.id})">
+            <svg width="11" height="9" viewBox="0 0 11 9" fill="none">
+              <path d="M1 4L4 7.5L10 1" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="todo-body">
+            <span class="todo-text">${escHtml(t.text)}</span>
+            ${dueBadgeHtml(t.due)}
+          </div>
+          <button class="delete-btn" onclick="deleteTask(${t.id})" title="Delete">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </li>
+      `).join('');
+
+      const active = tasks.filter(t => !t.done).length;
+      emptyMsg.style.display = visible.length ? 'none' : 'block';
+      footer.textContent = tasks.length
+        ? `${active} task${active !== 1 ? 's' : ''} remaining`
+        : '';
+    }
+
+    function escHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    render();
+  </script>
+</body>
+</html>
